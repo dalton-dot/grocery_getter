@@ -1,0 +1,3453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Groceries" />
+  <meta name="description" content="Mobile-first grocery list with smart single- or two-stop routing and localStorage persistence." />
+  <title>Grocery Run</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23131922' stroke='%2310b981' stroke-width='2.5'/%3E%3Cpath d='M16 21h6l5 20h19l4-14H24' fill='none' stroke='%2310b981' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29' cy='47' r='3' fill='%23f1f5f9'/%3E%3Ccircle cx='44' cy='47' r='3' fill='%23f1f5f9'/%3E%3Cpath d='M33 31l3.5 3.5 7-7' fill='none' stroke='%2334d399' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230b0f14'/%3E%3Crect x='16' y='16' width='148' height='148' rx='32' fill='%23131922' stroke='%2310b981' stroke-width='6'/%3E%3Cpath d='M48 60h16l13 54h52l11-37H69' fill='none' stroke='%2310b981' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='84' cy='131' r='8' fill='%23f1f5f9'/%3E%3Ccircle cx='123' cy='131' r='8' fill='%23f1f5f9'/%3E%3Cpath d='M93 88l9 9 20-20' fill='none' stroke='%2334d399' stroke-width='7.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" id="manifest-link" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --bg-elev: #121821;
+      --bg-card: #151c27;
+      --bg-recessed: #0e131b;
+      --bg-hover: #1b2432;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+
+      --wegmans: #f59e0b;
+      --wegmans-soft: rgba(245, 158, 11, 0.14);
+      --acme: #f43f5e;
+      --acme-soft: rgba(244, 63, 94, 0.14);
+      --lowes: #3b82f6;
+      --lowes-soft: rgba(59, 130, 246, 0.14);
+
+      --dry: #d4a373;
+      --dry-soft: rgba(212, 163, 115, 0.14);
+      --cold: #38bdf8;
+      --cold-soft: rgba(56, 189, 248, 0.14);
+      --frozen: #a78bfa;
+      --frozen-soft: rgba(167, 139, 250, 0.15);
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --header-h: 60px;
+      --tabbar-h: 68px;
+      --shadow-sheet: 0 -16px 40px rgba(0, 0, 0, 0.55);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.4;
+      min-height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.06), transparent 40%),
+        radial-gradient(circle at 88% 4%, rgba(56, 189, 248, 0.05), transparent 36%),
+        var(--bg);
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 640px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Sticky Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 20, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--emerald-bright);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.1;
+      margin-top: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--emerald);
+      color: #052e1d;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--emerald-bright);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      padding: 0 8px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: rgba(148, 163, 184, 0.1);
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn-icon {
+      width: 36px;
+      padding: 0;
+    }
+
+    .btn-icon-sm {
+      width: 30px;
+      min-height: 30px;
+      padding: 0;
+      border-radius: 7px;
+    }
+
+    /* Main Content */
+    .app-main {
+      flex: 1;
+      padding: 14px 14px calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* Storage warning banner */
+    .warn-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: none;
+    }
+
+    .warn-banner.show {
+      display: block;
+    }
+
+    /* Route Summary Card */
+    .route-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .route-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .route-stops {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stop-chip {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-recessed);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stop-chip-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stop-chip-name {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-chip-count {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .swap-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--bg-hover);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.2s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swap-btn:hover {
+      border-color: var(--emerald);
+      color: var(--emerald-bright);
+    }
+
+    .swap-btn:active {
+      transform: rotate(180deg) scale(0.95);
+    }
+
+    .store-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-wegmans { background: var(--wegmans); }
+    .dot-acme { background: var(--acme); }
+    .dot-lowes { background: var(--lowes); }
+
+    .route-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-recessed);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--emerald-bright));
+      border-radius: var(--radius-pill);
+      transition: width 0.25s ease;
+    }
+
+    .link-btn {
+      color: var(--emerald-bright);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .route-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .edit-item-btn {
+      width: 34px;
+      min-height: 34px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--bg-recessed);
+    }
+
+    .edit-item-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    /* Lowe's Pinned Collapsible Strip */
+    .lowes-strip {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      border-left: 3px solid var(--lowes);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .lowes-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      text-align: left;
+    }
+
+    .lowes-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .lowes-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .lowes-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .lowes-body {
+      border-top: 1px solid rgba(59, 130, 246, 0.2);
+      background: rgba(11, 15, 20, 0.45);
+      display: none;
+    }
+
+    .lowes-strip.open .lowes-body {
+      display: block;
+    }
+
+    .chevron {
+      transition: transform 0.2s ease;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .open > button .chevron,
+    .collapsible-section.open > .collapsible-toggle .chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Stop Cards */
+    .stop-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .stop-card.store-wegmans {
+      border-top: 3px solid var(--wegmans);
+    }
+
+    .stop-card.store-acme {
+      border-top: 3px solid var(--acme);
+    }
+
+    .stop-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .stop-card.collapsed .stop-header {
+      border-bottom: none;
+    }
+
+    .stop-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .stop-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .store-wegmans .stop-num {
+      background: var(--wegmans-soft);
+      color: var(--wegmans);
+    }
+
+    .store-acme .stop-num {
+      background: var(--acme-soft);
+      color: #fb7185;
+    }
+
+    .stop-title-wrap {
+      min-width: 0;
+    }
+
+    .stop-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .stop-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .stop-body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stop-card.collapsed .stop-body {
+      display: none;
+    }
+
+    .stop-empty {
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .stop-done-banner {
+      padding: 12px 14px;
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--emerald-bright);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Storage Group Subheader */
+    .storage-divider {
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--bg-recessed);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .storage-divider.dry { color: var(--dry); }
+    .storage-divider.cold { color: var(--cold); }
+    .storage-divider.frozen { color: var(--frozen); }
+
+    /* Grocery Item Rows */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .grocery-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      transition: background 0.12s ease;
+    }
+
+    .grocery-row:last-child {
+      border-bottom: none;
+    }
+
+    .grocery-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: transparent;
+    }
+
+    .grocery-row.storage-dry::before { background: rgba(212, 163, 115, 0.45); }
+    .grocery-row.storage-cold::before { background: rgba(56, 189, 248, 0.75); }
+    .grocery-row.storage-frozen::before { background: rgba(167, 139, 250, 0.85); }
+
+    .grocery-row.in-cart {
+      opacity: 0.68;
+      background: rgba(11, 15, 20, 0.35);
+    }
+
+    .grocery-row.in-cart .item-name {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-recessed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #052e1d;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .check-btn:active {
+      transform: scale(0.92);
+    }
+
+    .check-btn.checked {
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .item-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .item-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .item-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-dry { background: var(--dry-soft); color: var(--dry); }
+    .badge-cold { background: var(--cold-soft); color: var(--cold); }
+    .badge-frozen { background: var(--frozen-soft); color: var(--frozen); }
+    .badge-wegmans { background: var(--wegmans-soft); color: var(--wegmans); }
+    .badge-acme { background: var(--acme-soft); color: #fb7185; }
+    .badge-lowes { background: var(--lowes-soft); color: #93c5fd; }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald-bright); }
+    .badge-muted { background: rgba(148, 163, 184, 0.14); color: var(--text-secondary); }
+    .badge-override { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    .row-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-recessed);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      height: 28px;
+    }
+
+    .qty-stepper button {
+      width: 24px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .qty-stepper button:hover {
+      background: var(--bg-hover);
+      color: var(--text);
+    }
+
+    .qty-stepper span {
+      min-width: 20px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .move-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      background: var(--bg-recessed);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .move-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--bg-hover);
+    }
+
+    .move-pill.overridden {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    /* Collapsible In Cart / Loaded */
+    .collapsible-section {
+      border-top: 1px solid var(--border);
+      background: rgba(11, 15, 20, 0.42);
+    }
+
+    .collapsible-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: left;
+    }
+
+    .collapsible-toggle:hover {
+      color: var(--text);
+    }
+
+    .collapsible-body {
+      display: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .collapsible-section.open .collapsible-body {
+      display: block;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .empty-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      max-width: 340px;
+      margin: 0;
+    }
+
+    /* Master List Controls */
+    .master-toolbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 36px 0 36px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .search-clear.show {
+      display: flex;
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+      min-width: 48px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .pill:hover {
+      background: var(--bg-hover);
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--emerald-bright);
+    }
+
+    .pill.active.pill-wegmans {
+      background: var(--wegmans-soft);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--wegmans);
+    }
+
+    .pill.active.pill-acme {
+      background: var(--acme-soft);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fb7185;
+    }
+
+    .pill.active.pill-lowes {
+      background: var(--lowes-soft);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+    }
+
+    .master-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 0 2px;
+    }
+
+    .master-list-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .master-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+
+    .master-row:last-child {
+      border-bottom: none;
+    }
+
+    .master-row.flagged {
+      background: rgba(16, 185, 129, 0.05);
+    }
+
+    .master-row.flagged-cart {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .master-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .add-btn {
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--emerald);
+      color: #052e1d;
+    }
+
+    .add-btn:hover:not(:disabled) {
+      background: var(--emerald-bright);
+    }
+
+    .add-btn:disabled {
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      opacity: 0.72;
+    }
+
+    .unflag-btn {
+      min-height: 34px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .unflag-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    /* Bottom Navigation Bar */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 640px;
+      z-index: 30;
+      background: rgba(11, 15, 20, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 52px;
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      position: relative;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .tab-badge {
+      position: absolute;
+      top: 5px;
+      left: calc(50% + 10px);
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-hover);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-strong);
+    }
+
+    .tab-btn.active .tab-badge {
+      background: var(--emerald);
+      color: #052e1d;
+      border-color: var(--emerald);
+    }
+
+    /* Modals / Bottom Sheets */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 7, 11, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      box-shadow: var(--shadow-sheet);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: sheetUp 0.18s ease-out;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(18px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .text-input, .textarea-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .text-input:focus, .textarea-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .textarea-input {
+      min-height: 110px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .choice-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .choice-pill.selected {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--emerald-bright);
+    }
+
+    .choice-pill.selected[data-store="wegmans"] {
+      background: var(--wegmans-soft);
+      border-color: var(--wegmans);
+      color: var(--wegmans);
+    }
+
+    .choice-pill.selected[data-store="acme"] {
+      background: var(--acme-soft);
+      border-color: var(--acme);
+      color: #fb7185;
+    }
+
+    .choice-pill.selected[data-store="lowes"] {
+      background: var(--lowes-soft);
+      border-color: var(--lowes);
+      color: #93c5fd;
+    }
+
+    .choice-pill.selected[data-storage="cold"] {
+      background: var(--cold-soft);
+      border-color: var(--cold);
+      color: var(--cold);
+    }
+
+    .choice-pill.selected[data-storage="frozen"] {
+      background: var(--frozen-soft);
+      border-color: var(--frozen);
+      color: var(--frozen);
+    }
+
+    .choice-pill.selected[data-storage="dry"] {
+      background: var(--dry-soft);
+      border-color: var(--dry);
+      color: var(--dry);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--emerald);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .modal-footer.spread {
+      justify-content: space-between;
+    }
+
+    .action-option {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .action-option:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--emerald);
+    }
+
+    .action-option.danger:hover:not(:disabled) {
+      border-color: var(--danger);
+    }
+
+    .action-option-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .action-option-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .data-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .data-card h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .data-card p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .form-error {
+      font-size: 12.5px;
+      color: #fca5a5;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: none;
+    }
+
+    .form-error.show {
+      display: block;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      width: calc(100% - 28px);
+      max-width: 460px;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+    }
+
+    .toast {
+      background: #1f2937;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-undo {
+      color: var(--emerald-bright);
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .toast-undo:hover {
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 420px) {
+      .route-stops {
+        gap: 6px;
+      }
+      .stop-chip {
+        padding: 7px 8px;
+      }
+      .stop-chip-name {
+        font-size: 13px;
+      }
+      .grocery-row {
+        padding: 10px 11px;
+        gap: 8px;
+      }
+      .move-pill {
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="20" r="1.5"></circle>
+              <circle cx="17" cy="20" r="1.5"></circle>
+              <path d="M2 3h3.2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 7H6"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Grocery Run</div>
+            <div class="brand-sub" id="header-sub">Single or two-stop routing</div>
+          </div>
+        </div>
+
+        <div class="header-actions" id="header-actions-grocery">
+          <button class="btn btn-secondary btn-sm" id="btn-open-trip-modal" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            New Trip
+          </button>
+        </div>
+
+        <div class="header-actions" id="header-actions-master" style="display:none;">
+          <button class="btn btn-secondary btn-sm" id="btn-open-data-modal" type="button" aria-label="Import or export JSON">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            JSON
+          </button>
+          <button class="btn btn-primary btn-sm" id="btn-open-add-item" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New Item
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <div class="warn-banner" id="storage-warning" role="alert">
+        Browser localStorage is unavailable. Changes will stay in memory for this session only — use Export JSON to save a backup.
+      </div>
+
+      <!-- GROCERY LIST VIEW -->
+      <section class="view-panel active" id="view-grocery" aria-label="Active grocery list">
+        <div id="grocery-content"></div>
+      </section>
+
+      <!-- MASTER LIST VIEW -->
+      <section class="view-panel" id="view-master" aria-label="Master catalog">
+        <div class="master-toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="master-search"
+              class="search-input"
+              placeholder="Search items..."
+              autocomplete="off"
+              aria-label="Search master catalog"
+            />
+            <button type="button" class="search-clear" id="master-search-clear" aria-label="Clear search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="filter-row" id="filter-store" role="group" aria-label="Filter by store">
+            <span class="filter-label">Store</span>
+            <button type="button" class="pill active" data-value="all">All</button>
+            <button type="button" class="pill pill-wegmans" data-value="wegmans">
+              <span class="store-dot dot-wegmans"></span>Wegmans
+            </button>
+            <button type="button" class="pill pill-acme" data-value="acme">
+              <span class="store-dot dot-acme"></span>Acme
+            </button>
+            <button type="button" class="pill pill-lowes" data-value="lowes">
+              <span class="store-dot dot-lowes"></span>Lowe's
+            </button>
+          </div>
+
+          <div class="filter-row" id="filter-storage" role="group" aria-label="Filter by storage">
+            <span class="filter-label">Type</span>
+            <button type="button" class="pill active" data-value="all">All</button>
+            <button type="button" class="pill" data-value="dry">Dry</button>
+            <button type="button" class="pill" data-value="cold">Cold</button>
+            <button type="button" class="pill" data-value="frozen">Frozen</button>
+          </div>
+        </div>
+
+        <div class="master-stats">
+          <span id="master-stats-text">84 items</span>
+          <span id="master-flagged-text"></span>
+        </div>
+
+        <div class="master-list-card" id="master-list-container"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="tab-bar" aria-label="Primary navigation">
+      <button type="button" class="tab-btn active" id="tab-grocery" aria-current="page">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+          <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+          <path d="M9 12l2 2 4-4"></path>
+        </svg>
+        <span>Grocery List</span>
+        <span class="tab-badge" id="badge-grocery">0</span>
+      </button>
+
+      <button type="button" class="tab-btn" id="tab-master">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <circle cx="4" cy="6" r="1"></circle>
+          <circle cx="4" cy="12" r="1"></circle>
+          <circle cx="4" cy="18" r="1"></circle>
+        </svg>
+        <span>Master List</span>
+        <span class="tab-badge" id="badge-master">84</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: Start New Trip / Clear Cart -->
+  <div class="modal-backdrop" id="modal-trip" role="dialog" aria-modal="true" aria-labelledby="modal-trip-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-trip-title">Start New Trip</h2>
+        <button type="button" class="btn btn-ghost btn-icon-sm" data-close-modal="modal-trip" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <p style="margin:0; font-size:13px; color:var(--text-secondary);" id="trip-modal-summary">
+        Your master catalog is always preserved. Choose how to reset your active trip.
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="action-option danger" id="btn-trip-clear-all">
+          <span class="action-option-title">Clear All &amp; Start Fresh</span>
+          <span class="action-option-desc" id="desc-clear-all">Resets onList and inCart for all active items.</span>
+        </button>
+
+        <button type="button" class="action-option" id="btn-trip-keep-unfulfilled">
+          <span class="action-option-title">Finish Loaded &amp; Keep Unfulfilled</span>
+          <span class="action-option-desc" id="desc-keep-unfulfilled">Clears items already in cart, keeps remaining items on your list.</span>
+        </button>
+
+        <button type="button" class="action-option" id="btn-trip-uncheck-only">
+          <span class="action-option-title">Uncheck Cart Items Only</span>
+          <span class="action-option-desc" id="desc-uncheck-only">Sets inCart to false while keeping every item on the active list.</span>
+        </button>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="chk-reset-overrides" checked />
+        <span>Also reset manual split, stop order &amp; overrides</span>
+      </label>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-trip">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Catalog Item -->
+  <div class="modal-backdrop" id="modal-item" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-item-title">Add Master Item</h2>
+        <button type="button" class="btn btn-ghost btn-icon-sm" data-close-modal="modal-item" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-item" style="display:flex; flex-direction:column; gap:13px;" novalidate>
+        <input type="hidden" id="item-edit-id" />
+        <div class="form-error" id="item-form-error"></div>
+
+        <div class="form-field">
+          <label class="form-label" for="item-name-input">Item Name</label>
+          <input type="text" id="item-name-input" class="text-input" placeholder="e.g. Greek Yogurt" required maxlength="80" />
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Available Stores</span>
+          <div class="choice-group" id="item-stores-group">
+            <button type="button" class="choice-pill selected" data-store="wegmans" aria-pressed="true">
+              <span class="store-dot dot-wegmans"></span>Wegmans
+            </button>
+            <button type="button" class="choice-pill selected" data-store="acme" aria-pressed="true">
+              <span class="store-dot dot-acme"></span>Acme
+            </button>
+            <button type="button" class="choice-pill" data-store="lowes" aria-pressed="false">
+              <span class="store-dot dot-lowes"></span>Lowe's
+            </button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Storage</span>
+          <div class="choice-group" id="item-storage-group">
+            <button type="button" class="choice-pill selected" data-storage="dry" aria-pressed="true">Dry</button>
+            <button type="button" class="choice-pill" data-storage="cold" aria-pressed="false">Cold</button>
+            <button type="button" class="choice-pill" data-storage="frozen" aria-pressed="false">Frozen</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="item-qty-input">Default Qty</label>
+          <input type="number" id="item-qty-input" class="text-input" min="1" max="99" step="1" value="1" style="max-width:120px;" />
+        </div>
+
+        <label class="check-row" id="item-add-active-wrap">
+          <input type="checkbox" id="item-add-active" />
+          <span>Also add to active Grocery List</span>
+        </label>
+
+        <div class="modal-footer spread">
+          <button type="button" class="btn btn-danger btn-sm" id="btn-delete-item" style="display:none;">Delete</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="btn btn-secondary" data-close-modal="modal-item">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-item">Save Item</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Import / Export master-items.json -->
+  <div class="modal-backdrop" id="modal-data" role="dialog" aria-modal="true" aria-labelledby="modal-data-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-data-title">Import / Export JSON</h2>
+        <button type="button" class="btn btn-ghost btn-icon-sm" data-close-modal="modal-data" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="data-card">
+        <h3>Export Catalog</h3>
+        <p>Downloads your current master catalog and active list flags as <code>master-items.json</code>.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-export-json">Download master-items.json</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-json">Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="data-card">
+        <h3>Import Catalog</h3>
+        <p>Missing fields default safely to <code>onList: false</code>, <code>inCart: false</code>, <code>storage: "dry"</code>, <code>defaultQty: 1</code>.</p>
+
+        <div class="form-error" id="import-error"></div>
+
+        <input type="file" id="import-file-input" accept=".json,application/json" class="sr-only" />
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-choose-file">Choose .json File</button>
+          <span id="import-file-name" style="font-size:12px; color:var(--text-muted);">No file selected</span>
+        </div>
+
+        <textarea id="import-json-text" class="textarea-input" placeholder='Or paste master-items.json array here...'></textarea>
+
+        <div class="choice-group" id="import-mode-group">
+          <button type="button" class="choice-pill selected" data-mode="replace" aria-pressed="true">Replace Catalog</button>
+          <button type="button" class="choice-pill" data-mode="merge" aria-pressed="false">Merge by ID</button>
+        </div>
+
+        <div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-run-import">Import Items</button>
+        </div>
+      </div>
+
+      <div class="data-card" style="border-color:rgba(239,68,68,0.28);">
+        <h3>Reset to Default Seed</h3>
+        <p>Restore the built-in 84-item catalog. This clears any custom items or active list selections.</p>
+        <div>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-reset-seed">Restore 84-Item Seed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-wrap" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="toast">
+      <span id="toast-msg"></span>
+      <button type="button" class="toast-undo" id="toast-undo" style="display:none;">Undo</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_ITEMS_KEY = 'grocery-pwa:items:v1';
+      const STORAGE_UI_KEY = 'grocery-pwa:ui:v1';
+
+      const STORE_LABELS = {
+        wegmans: 'Wegmans',
+        acme: 'Acme',
+        lowes: "Lowe's"
+      };
+
+      const STORAGE_LABELS = { dry: 'Dry', cold: 'Cold', frozen: 'Frozen' };
+
+      const VALID_STORES = ['wegmans', 'acme', 'lowes'];
+      const VALID_STORAGE = ['dry', 'cold', 'frozen'];
+
+      // Seed Catalog (84 items)
+      const SEED_CATALOG = [
+        { "id": "trash-bags", "name": "Trash bags", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "paper-towels", "name": "Paper Towels", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "laundry-detergent", "name": "Laundry Detergent", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "free-clear", "name": "Free & Clear", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "toilet-paper", "name": "Toilet Paper", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "dish-detergent", "name": "Dish Detergent", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "laundry-sanitizer", "name": "Laundry Sanitizer", "stores": ["wegmans", "acme", "lowes"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "dried-strawberries", "name": "Dried Strawberries", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "bananas", "name": "Bananas", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "pop-chips", "name": "Pop Chips", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "protein-chips", "name": "Protein Chips", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "chips", "name": "Chips", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "protein-cheez-its", "name": "Protein Cheez Its", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "blueberry-fig-bars", "name": "Blueberry Fig Bars", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "oatmeal", "name": "Oatmeal", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "dino-egg-oatmeal", "name": "Dino Egg Oatmeal", "stores": ["acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "fritos-scoops", "name": "Fritos Scoops", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "rice-chex", "name": "Rice Chex", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "cheerios", "name": "Cheerios", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "crispix", "name": "Crispix", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "pub-style-pretzels", "name": "Pub Style Pretzels", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "twist-my-harm", "name": "Twist My Harm", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "daves-bread", "name": "Dave's Bread", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "seltzers", "name": "Seltzer's", "stores": ["acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "sunchips", "name": "Sunchips", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "rice-krispies", "name": "Rice Krispies", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "frosted-mini-wheats", "name": "Frosted Mini Wheats", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "club-rolls", "name": "Club Rolls", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "wheat-thins", "name": "Wheat Thins", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "meat-sticks", "name": "Meat Sticks", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "ritz-crackers", "name": "Ritz Crackers", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "saltines", "name": "Saltines", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "yogurt-raisins", "name": "Yogurt Raisins", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "cauliflower-crunchies", "name": "Cauliflower Crunchies", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "coffee", "name": "Coffee", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "daves-bagels", "name": "Dave's Bagels", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "veggie-straws", "name": "Veggie Straws", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "peanut-butter", "name": "Peanut Butter", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "spaghetti-squash", "name": "Spaghetti Squash", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "cheesesteak-egg-rolls", "name": "Cheesesteak Egg Rolls", "stores": ["wegmans"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "bell-evans-tenders", "name": "Bell & Evans Tenders", "stores": ["wegmans"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "pears", "name": "Pears", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "apples", "name": "Apples", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "pomegranate-seeds", "name": "Pomegranate Seeds", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "smoothie-fruit", "name": "Smoothie Fruit", "stores": ["wegmans", "acme"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "trufruit", "name": "TruFruit", "stores": ["wegmans"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "peanut-butter-puffs", "name": "Peanut Butter Puffs", "stores": ["wegmans"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "crispy-onions", "name": "Crispy Onions", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "protein-waffles-plain", "name": "Protein Waffles Plain", "stores": ["wegmans", "acme"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "protein-waffles-choco-chip", "name": "Protein Waffles Choco Chip", "stores": ["wegmans", "acme"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "protein-waffles-blueberry", "name": "Protein Waffles Blueberry", "stores": ["wegmans", "acme"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "protein-french-toast-sticks", "name": "Protein French Toast Sticks", "stores": ["wegmans", "acme"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "fries", "name": "Fries", "stores": ["wegmans", "acme"], "storage": "frozen", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "salami", "name": "Salami", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "ham", "name": "Ham", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "turkey", "name": "Turkey", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "american-cheese", "name": "American Cheese", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "shredded-cheese", "name": "Shredded Cheese", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "cottage-cheese", "name": "Cottage Cheese", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "whole-milk", "name": "Whole Milk", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "chocolate-milk", "name": "Chocolate Milk", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "poppies", "name": "Poppies", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "ranch-dip", "name": "Ranch Dip", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "baby-carrots", "name": "Baby Carrots", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "broccoli", "name": "Broccoli", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "cauliflower", "name": "Cauliflower", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "mama-yogurts", "name": "Mama Yogurts", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "bubba-yogurts", "name": "Bubba Yogurts", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "spinach", "name": "Spinach", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "lettuce", "name": "Lettuce", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "spring-mix", "name": "Spring Mix", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "edamame", "name": "Edamame", "stores": ["wegmans"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "yogurt-pouches", "name": "Yogurt Pouches", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "yogurt-drinks", "name": "Yogurt Drinks", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "cucumbers", "name": "Cucumbers", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "raspberries", "name": "Raspberries", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "blueberries", "name": "Blueberries", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "blackberries", "name": "Blackberries", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "watermelon", "name": "Watermelon", "stores": ["wegmans", "acme"], "storage": "dry", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "pulled-pork", "name": "Pulled Pork", "stores": ["wegmans"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "hummus", "name": "Hummus", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "butter", "name": "Butter", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "kerrygold-butter", "name": "Kerrygold Butter", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false },
+        { "id": "eggs", "name": "Eggs", "stores": ["wegmans", "acme"], "storage": "cold", "defaultQty": 1, "onList": false, "inCart": false }
+      ];
+
+      // App State
+      let items = [];
+      let uiState = {
+        activeTab: 'grocery',
+        manualStop1: null, // "wegmans" | "acme" | null
+        manualSplit: false, // true forces a 2-stop trip when auto-split isn't triggered
+        lowesExpanded: true,
+        cartOpen: { wegmans: false, acme: false },
+        stopCollapsed: { wegmans: false, acme: false },
+        tripQty: {}, // { [itemId]: number }
+        search: '',
+        filterStore: 'all',
+        filterStorage: 'all'
+      };
+      let importMode = 'replace';
+      let storageAvailable = true;
+      let toastTimer = null;
+      let currentUndoFn = null;
+
+      // Helpers
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function slugify(name) {
+        const base = String(name || '')
+          .toLowerCase()
+          .replace(/['’]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        return base || 'item';
+      }
+
+      function uniqueId(baseName, existingSet) {
+        const base = slugify(baseName);
+        if (!existingSet.has(base)) return base;
+        let i = 2;
+        while (existingSet.has(`${base}-${i}`)) i += 1;
+        return `${base}-${i}`;
+      }
+
+      function normalizeItem(raw, existingIds) {
+        if (!raw || typeof raw !== 'object') return null;
+        const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+        if (!name) return null;
+
+        let id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : slugify(name);
+        if (existingIds) {
+          if (existingIds.has(id)) {
+            id = uniqueId(id, existingIds);
+          }
+          existingIds.add(id);
+        }
+
+        const rawStores = Array.isArray(raw.stores) ? raw.stores : [];
+        const stores = [...new Set(
+          rawStores
+            .map((s) => String(s || '').trim().toLowerCase())
+            .filter((s) => VALID_STORES.includes(s))
+        )];
+        if (stores.length === 0) return null;
+
+        const rawStorage = typeof raw.storage === 'string' ? raw.storage.trim().toLowerCase() : 'dry';
+        const storage = VALID_STORAGE.includes(rawStorage) ? rawStorage : 'dry';
+
+        const parsedQty = Number(raw.defaultQty);
+        const defaultQty = Number.isFinite(parsedQty) && parsedQty >= 1 ? Math.round(parsedQty) : 1;
+
+        const onList = Boolean(raw.onList);
+        const inCart = onList ? Boolean(raw.inCart) : false;
+
+        const rawOverride = typeof raw.storeOverride === 'string' ? raw.storeOverride.trim().toLowerCase() : null;
+        const storeOverride = rawOverride === 'wegmans' || rawOverride === 'acme' ? rawOverride : null;
+
+        const normalized = { id, name, stores, storage, defaultQty, onList, inCart };
+        if (storeOverride) normalized.storeOverride = storeOverride;
+        return normalized;
+      }
+
+      function serializeItemsForExport(list) {
+        return list.map((item) => {
+          const out = {
+            id: item.id,
+            name: item.name,
+            stores: [...item.stores],
+            storage: item.storage,
+            defaultQty: item.defaultQty,
+            onList: Boolean(item.onList),
+            inCart: Boolean(item.inCart)
+          };
+          if (item.storeOverride === 'wegmans' || item.storeOverride === 'acme') {
+            out.storeOverride = item.storeOverride;
+          }
+          return out;
+        });
+      }
+
+      function saveItems() {
+        try {
+          localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(serializeItemsForExport(items)));
+        } catch (err) {
+          storageAvailable = false;
+          document.getElementById('storage-warning').classList.add('show');
+        }
+      }
+
+      function saveUI() {
+        try {
+          const persisted = {
+            activeTab: uiState.activeTab,
+            manualStop1: uiState.manualStop1,
+            manualSplit: uiState.manualSplit,
+            lowesExpanded: uiState.lowesExpanded,
+            cartOpen: uiState.cartOpen,
+            stopCollapsed: uiState.stopCollapsed,
+            tripQty: uiState.tripQty
+          };
+          localStorage.setItem(STORAGE_UI_KEY, JSON.stringify(persisted));
+        } catch (err) {
+          // Ignore UI persistence errors cleanly
+        }
+      }
+
+      function loadState() {
+        try {
+          const rawItems = localStorage.getItem(STORAGE_ITEMS_KEY);
+          if (rawItems) {
+            const parsed = JSON.parse(rawItems);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              const seen = new Set();
+              const clean = parsed.map((entry) => normalizeItem(entry, seen)).filter(Boolean);
+              items = clean.length > 0 ? clean : SEED_CATALOG.map((it) => ({ ...it, stores: [...it.stores] }));
+            } else {
+              items = SEED_CATALOG.map((it) => ({ ...it, stores: [...it.stores] }));
+              saveItems();
+            }
+          } else {
+            items = SEED_CATALOG.map((it) => ({ ...it, stores: [...it.stores] }));
+            saveItems();
+          }
+        } catch (err) {
+          storageAvailable = false;
+          document.getElementById('storage-warning').classList.add('show');
+          items = SEED_CATALOG.map((it) => ({ ...it, stores: [...it.stores] }));
+        }
+
+        try {
+          const rawUI = localStorage.getItem(STORAGE_UI_KEY);
+          if (rawUI) {
+            const parsed = JSON.parse(rawUI);
+            if (parsed && typeof parsed === 'object') {
+              if (parsed.activeTab === 'grocery' || parsed.activeTab === 'master') uiState.activeTab = parsed.activeTab;
+              if (parsed.manualStop1 === 'wegmans' || parsed.manualStop1 === 'acme' || parsed.manualStop1 === null) {
+                uiState.manualStop1 = parsed.manualStop1;
+              }
+              if (typeof parsed.manualSplit === 'boolean') uiState.manualSplit = parsed.manualSplit;
+              if (typeof parsed.lowesExpanded === 'boolean') uiState.lowesExpanded = parsed.lowesExpanded;
+              if (parsed.cartOpen && typeof parsed.cartOpen === 'object') {
+                uiState.cartOpen = {
+                  wegmans: Boolean(parsed.cartOpen.wegmans),
+                  acme: Boolean(parsed.cartOpen.acme)
+                };
+              }
+              if (parsed.stopCollapsed && typeof parsed.stopCollapsed === 'object') {
+                uiState.stopCollapsed = {
+                  wegmans: Boolean(parsed.stopCollapsed.wegmans),
+                  acme: Boolean(parsed.stopCollapsed.acme)
+                };
+              }
+              if (parsed.tripQty && typeof parsed.tripQty === 'object') {
+                uiState.tripQty = parsed.tripQty;
+              }
+            }
+          }
+        } catch (err) {
+          // Ignore UI parse error
+        }
+      }
+
+      function getQty(item) {
+        const q = Number(uiState.tripQty[item.id]);
+        return Number.isFinite(q) && q >= 1 ? Math.round(q) : item.defaultQty;
+      }
+
+      function hasStore(item, store) {
+        return Array.isArray(item.stores) && item.stores.includes(store);
+      }
+
+      function isSharedGrocery(item) {
+        return hasStore(item, 'wegmans') && hasStore(item, 'acme');
+      }
+
+      // Routing Engine
+      // 1. Split trigger (ignores items with "lowes" in stores):
+      //    Auto 2-stop ONLY when active onList items include BOTH >=1 Wegmans-only item
+      //    (has wegmans, not acme) AND >=1 Acme-only item (has acme, not wegmans).
+      //    Otherwise default to a single-stop trip (manualSplit can force 2 stops).
+      // 2. When 2-stop is active:
+      //    - Wegmans-only stays at Wegmans, Acme-only stays at Acme
+      //    - Shared (wegmans + acme) cold/frozen items route to whichever store has the
+      //      higher total active onList item count (counting ALL active items including Lowe's-tagged);
+      //      ties break in favor of Stop 2.
+      //    - Per-item storeOverride ("wegmans" | "acme") always wins when supported.
+      //    - No forced cold-last split and no forced in-store cold/frozen sorting.
+      function computeRouting() {
+        const activeItems = items.filter((item) => item.onList);
+        const lowesBonusItems = activeItems.filter((item) => hasStore(item, 'lowes'));
+
+        // Split trigger: exclude any item that includes "lowes"
+        const nonLowesActive = activeItems.filter((item) => !hasStore(item, 'lowes'));
+        const hasWegmansOnly = nonLowesActive.some((item) => hasStore(item, 'wegmans') && !hasStore(item, 'acme'));
+        const hasAcmeOnly = nonLowesActive.some((item) => hasStore(item, 'acme') && !hasStore(item, 'wegmans'));
+        const autoSplit = hasWegmansOnly && hasAcmeOnly;
+        const isTwoStop = autoSplit || uiState.manualSplit;
+
+        // Total active onList item counts per store (includes ALL active items, including Lowe's-tagged)
+        const totalStoreCountWegmans = activeItems.filter((item) => hasStore(item, 'wegmans')).length;
+        const totalStoreCountAcme = activeItems.filter((item) => hasStore(item, 'acme')).length;
+
+        let autoStop1 = 'wegmans';
+        if (autoSplit) {
+          autoStop1 = totalStoreCountAcme > totalStoreCountWegmans ? 'acme' : 'wegmans';
+        } else if (hasWegmansOnly && !hasAcmeOnly) {
+          autoStop1 = 'wegmans';
+        } else if (hasAcmeOnly && !hasWegmansOnly) {
+          autoStop1 = 'acme';
+        } else {
+          autoStop1 = totalStoreCountAcme > totalStoreCountWegmans ? 'acme' : 'wegmans';
+        }
+
+        let stop1;
+        if (!isTwoStop && hasWegmansOnly && !hasAcmeOnly) {
+          stop1 = 'wegmans';
+        } else if (!isTwoStop && hasAcmeOnly && !hasWegmansOnly) {
+          stop1 = 'acme';
+        } else {
+          stop1 = uiState.manualStop1 || autoStop1;
+        }
+        const stop2 = stop1 === 'wegmans' ? 'acme' : 'wegmans';
+        const isManualOrder = (isTwoStop || (!hasWegmansOnly && !hasAcmeOnly)) && uiState.manualStop1 !== null;
+
+        const stops = {
+          [stop1]: { remaining: [], inCart: [] },
+          [stop2]: { remaining: [], inCart: [] }
+        };
+
+        const assignments = new Map(); // id -> { store, reason, isOverridden }
+
+        // Target store for shared (wegmans + acme) cold/frozen items in 2-stop mode
+        let sharedColdTarget;
+        let sharedColdReason;
+        if (totalStoreCountWegmans > totalStoreCountAcme) {
+          sharedColdTarget = 'wegmans';
+          sharedColdReason = 'grouped-count';
+        } else if (totalStoreCountAcme > totalStoreCountWegmans) {
+          sharedColdTarget = 'acme';
+          sharedColdReason = 'grouped-count';
+        } else {
+          sharedColdTarget = stop2;
+          sharedColdReason = 'grouped-tie';
+        }
+
+        activeItems.forEach((item) => {
+          const hasW = hasStore(item, 'wegmans');
+          const hasA = hasStore(item, 'acme');
+          if (!hasW && !hasA) {
+            // Lowe's-only item stays strictly in the pinned "Also available at Lowe's" strip
+            return;
+          }
+
+          let assignedStore;
+          let reason = 'exclusive';
+          let isOverridden = false;
+
+          if (!isTwoStop) {
+            // Single-stop trip: keep all grocery-eligible items in the chosen single stop
+            assignedStore = stop1;
+            reason = hasW && hasA ? 'single-shared' : 'single-exclusive';
+          } else if (item.storeOverride && hasStore(item, item.storeOverride)) {
+            assignedStore = item.storeOverride;
+            reason = 'override';
+            isOverridden = true;
+          } else if (hasW && !hasA) {
+            assignedStore = 'wegmans';
+            reason = 'exclusive';
+          } else if (hasA && !hasW) {
+            assignedStore = 'acme';
+            reason = 'exclusive';
+          } else if (item.storage === 'cold' || item.storage === 'frozen') {
+            assignedStore = sharedColdTarget;
+            reason = sharedColdReason;
+          } else {
+            // Shared dry items default to Stop 1
+            assignedStore = stop1;
+            reason = 'shared-dry';
+          }
+
+          assignments.set(item.id, { store: assignedStore, reason, isOverridden });
+          if (item.inCart) {
+            stops[assignedStore].inCart.push(item);
+          } else {
+            stops[assignedStore].remaining.push(item);
+          }
+        });
+
+        // Clean readable alphabetical ordering inside each stop (no forced cold/frozen sorting)
+        const sortAlpha = (a, b) => a.name.localeCompare(b.name);
+
+        stops[stop1].remaining.sort(sortAlpha);
+        stops[stop1].inCart.sort(sortAlpha);
+        stops[stop2].remaining.sort(sortAlpha);
+        stops[stop2].inCart.sort(sortAlpha);
+
+        const sortedLowesRemaining = lowesBonusItems.filter((i) => !i.inCart).sort(sortAlpha);
+        const sortedLowesCart = lowesBonusItems.filter((i) => i.inCart).sort(sortAlpha);
+
+        const totalActive = activeItems.length;
+        const totalInCart = activeItems.filter((i) => i.inCart).length;
+        const totalRemaining = totalActive - totalInCart;
+
+        return {
+          activeItems,
+          hasWegmansOnly,
+          hasAcmeOnly,
+          autoSplit,
+          isTwoStop,
+          autoStop1,
+          stop1,
+          stop2,
+          isManualSplit: !autoSplit && uiState.manualSplit,
+          isManualOrder,
+          totalStoreCountWegmans,
+          totalStoreCountAcme,
+          sharedColdTarget,
+          stops,
+          assignments,
+          lowesBonus: {
+            all: lowesBonusItems,
+            remaining: sortedLowesRemaining,
+            inCart: sortedLowesCart
+          },
+          totalActive,
+          totalInCart,
+          totalRemaining
+        };
+      }
+
+      // Toast
+      function showToast(message, undoFn = null) {
+        const el = document.getElementById('toast');
+        const msg = document.getElementById('toast-msg');
+        const undoBtn = document.getElementById('toast-undo');
+
+        msg.textContent = message;
+        currentUndoFn = typeof undoFn === 'function' ? undoFn : null;
+        undoBtn.style.display = currentUndoFn ? 'inline-flex' : 'none';
+
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+          currentUndoFn = null;
+        }, undoFn ? 4200 : 2500);
+      }
+
+      // Modals
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+      }
+
+      // Actions
+      function toggleInCart(itemId) {
+        const item = items.find((i) => i.id === itemId);
+        if (!item || !item.onList) return;
+        const prev = item.inCart;
+        item.inCart = !prev;
+        saveItems();
+        renderAll();
+
+        if (item.inCart) {
+          showToast(`Loaded "${item.name}"`, () => {
+            item.inCart = prev;
+            saveItems();
+            renderAll();
+          });
+        } else {
+          showToast(`Moved "${item.name}" back to list`, () => {
+            item.inCart = prev;
+            saveItems();
+            renderAll();
+          });
+        }
+      }
+
+      function addToActiveList(itemId) {
+        const item = items.find((i) => i.id === itemId);
+        if (!item) return;
+        // Unfulfilled-list guard: prevent duplicate re-selection while onList === true
+        if (item.onList) return;
+        item.onList = true;
+        item.inCart = false;
+        saveItems();
+        renderAll();
+        showToast(`Added "${item.name}" to Grocery List`, () => {
+          item.onList = false;
+          item.inCart = false;
+          saveItems();
+          renderAll();
+        });
+      }
+
+      function removeFromActiveList(itemId) {
+        const item = items.find((i) => i.id === itemId);
+        if (!item || !item.onList) return;
+        const prevState = {
+          onList: item.onList,
+          inCart: item.inCart,
+          storeOverride: item.storeOverride || null
+        };
+        item.onList = false;
+        item.inCart = false;
+        delete item.storeOverride;
+        delete uiState.tripQty[item.id];
+        saveItems();
+        saveUI();
+        renderAll();
+        showToast(`Removed "${item.name}" from active list`, () => {
+          item.onList = prevState.onList;
+          item.inCart = prevState.inCart;
+          if (prevState.storeOverride) item.storeOverride = prevState.storeOverride;
+          saveItems();
+          renderAll();
+        });
+      }
+
+      function adjustQty(itemId, delta) {
+        const item = items.find((i) => i.id === itemId);
+        if (!item) return;
+        const next = Math.max(1, Math.min(99, getQty(item) + delta));
+        if (next === item.defaultQty) {
+          delete uiState.tripQty[item.id];
+        } else {
+          uiState.tripQty[item.id] = next;
+        }
+        saveUI();
+        renderGroceryView();
+      }
+
+      function cycleStoreOverride(itemId, currentStore, targetStore) {
+        const item = items.find((i) => i.id === itemId);
+        if (!item || !isSharedGrocery(item)) return;
+        const prevOverride = item.storeOverride || null;
+        if (prevOverride) {
+          // If already overridden, tapping again clears back to auto routing
+          delete item.storeOverride;
+          saveItems();
+          renderAll();
+          showToast(`"${item.name}" reset to auto routing`, () => {
+            if (prevOverride) item.storeOverride = prevOverride;
+            saveItems();
+            renderAll();
+          });
+        } else {
+          const nextStore = targetStore || (currentStore === 'wegmans' ? 'acme' : 'wegmans');
+          item.storeOverride = nextStore;
+          saveItems();
+          renderAll();
+          showToast(`Moved "${item.name}" to ${STORE_LABELS[nextStore]}`, () => {
+            delete item.storeOverride;
+            saveItems();
+            renderAll();
+          });
+        }
+      }
+
+      function swapStops() {
+        const routing = computeRouting();
+        const nextStop1 = routing.stop2;
+        uiState.manualStop1 = nextStop1 === routing.autoStop1 ? null : nextStop1;
+        saveUI();
+        renderGroceryView();
+        showToast(routing.isTwoStop
+          ? `Stop 1 is now ${STORE_LABELS[nextStop1]}`
+          : `Single stop set to ${STORE_LABELS[nextStop1]}`);
+      }
+
+      function toggleSplitTrip() {
+        uiState.manualSplit = !uiState.manualSplit;
+        saveUI();
+        renderGroceryView();
+        showToast(uiState.manualSplit ? 'Split trip enabled (2 stops)' : 'Returned to auto single-stop mode');
+      }
+
+      function resetAutoRouting() {
+        uiState.manualStop1 = null;
+        uiState.manualSplit = false;
+        saveUI();
+        renderGroceryView();
+        showToast('Returned to auto trip routing');
+      }
+
+      // Rendering
+      function storageIcon(storage) {
+        if (storage === 'cold') {
+          return `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg>`;
+        }
+        if (storage === 'frozen') {
+          return `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>`;
+        }
+        return `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path></svg>`;
+      }
+
+      function renderGroceryRow(item, contextStore, assignment, isLowesStrip = false, isTwoStop = false) {
+        const qty = getQty(item);
+        const shared = isSharedGrocery(item);
+        const otherStore = contextStore === 'wegmans' ? 'acme' : 'wegmans';
+        const hasLowes = hasStore(item, 'lowes');
+
+        let badgesHtml = `<span class="badge badge-${item.storage}">${storageIcon(item.storage)} ${STORAGE_LABELS[item.storage]}</span>`;
+
+        if (hasLowes && !isLowesStrip) {
+          badgesHtml += `<span class="badge badge-lowes">Also Lowe's</span>`;
+        }
+        if (isLowesStrip && (hasStore(item, 'wegmans') || hasStore(item, 'acme'))) {
+          const groceryNames = item.stores.filter((s) => s !== 'lowes').map((s) => STORE_LABELS[s]).join(' / ');
+          badgesHtml += `<span class="badge badge-muted">Also ${escapeHtml(groceryNames)}</span>`;
+        }
+        if (!isLowesStrip && assignment && isTwoStop) {
+          if (assignment.isOverridden) {
+            badgesHtml += `<span class="badge badge-override">Pinned</span>`;
+          } else if (assignment.reason === 'grouped-count') {
+            badgesHtml += `<span class="badge badge-muted">Most items</span>`;
+          } else if (assignment.reason === 'grouped-tie') {
+            badgesHtml += `<span class="badge badge-muted">Tie → Stop 2</span>`;
+          }
+        }
+
+        let moveHtml = '';
+        if (!isLowesStrip && isTwoStop && shared && !item.inCart && assignment) {
+          if (assignment.isOverridden) {
+            moveHtml = `<button type="button" class="move-pill overridden" data-action="override" data-id="${escapeHtml(item.id)}" data-current="${contextStore}" title="Clear override and return to auto routing">Auto</button>`;
+          } else {
+            moveHtml = `<button type="button" class="move-pill" data-action="override" data-id="${escapeHtml(item.id)}" data-current="${contextStore}" data-target="${otherStore}" title="Move to ${STORE_LABELS[otherStore]}">→ ${STORE_LABELS[otherStore]}</button>`;
+          }
+        }
+
+        const qtyHtml = !item.inCart
+          ? `<div class="qty-stepper" aria-label="Quantity for ${escapeHtml(item.name)}">
+               <button type="button" data-action="qty-dec" data-id="${escapeHtml(item.id)}" aria-label="Decrease quantity">−</button>
+               <span>${qty}</span>
+               <button type="button" data-action="qty-inc" data-id="${escapeHtml(item.id)}" aria-label="Increase quantity">+</button>
+             </div>`
+          : (qty > 1 ? `<span class="badge badge-muted">×${qty}</span>` : '');
+
+        return `
+          <div class="grocery-row storage-${item.storage} ${item.inCart ? 'in-cart' : ''}">
+            <button
+              type="button"
+              class="check-btn ${item.inCart ? 'checked' : ''}"
+              data-action="toggle-cart"
+              data-id="${escapeHtml(item.id)}"
+              aria-label="${item.inCart ? 'Unmark' : 'Mark'} ${escapeHtml(item.name)} as in cart"
+              aria-pressed="${item.inCart}"
+            >
+              ${item.inCart ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+            </button>
+
+            <div class="item-main">
+              <div class="item-name-line">
+                <span class="item-name">${escapeHtml(item.name)}</span>
+              </div>
+              <div class="item-badges">${badgesHtml}</div>
+            </div>
+
+            <div class="row-controls">
+              ${moveHtml}
+              ${qtyHtml}
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon-sm"
+                data-action="remove-list"
+                data-id="${escapeHtml(item.id)}"
+                title="Remove from active list"
+                aria-label="Remove ${escapeHtml(item.name)} from active list"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStopCard(stopNum, store, stopData, assignments, isTwoStop) {
+        const remainingCount = stopData.remaining.length;
+        const inCartCount = stopData.inCart.length;
+        const total = remainingCount + inCartCount;
+        const collapsed = Boolean(uiState.stopCollapsed[store]);
+        const cartOpen = Boolean(uiState.cartOpen[store]);
+
+        let remainingHtml = '';
+
+        if (remainingCount === 0 && inCartCount === 0) {
+          remainingHtml = `<div class="stop-empty">No items routed to ${STORE_LABELS[store]} for this trip.</div>`;
+        } else if (remainingCount === 0 && inCartCount > 0) {
+          remainingHtml = `
+            <div class="stop-done-banner">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              All ${inCartCount} item${inCartCount === 1 ? '' : 's'} grabbed at ${STORE_LABELS[store]}
+            </div>
+          `;
+        } else {
+          remainingHtml = '<div class="item-list">' + stopData.remaining.map((item) => {
+            return renderGroceryRow(item, store, assignments.get(item.id), false, isTwoStop);
+          }).join('') + '</div>';
+        }
+
+        let cartHtml = '';
+        if (inCartCount > 0) {
+          cartHtml = `
+            <div class="collapsible-section ${cartOpen ? 'open' : ''}">
+              <button
+                type="button"
+                class="collapsible-toggle"
+                data-action="toggle-cart-group"
+                data-store="${store}"
+                aria-expanded="${cartOpen}"
+              >
+                <span>In Cart / Loaded (${inCartCount})</span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="collapsible-body">
+                <div class="item-list">
+                  ${stopData.inCart.map((item) => renderGroceryRow(item, store, assignments.get(item.id), false, isTwoStop)).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const pillTag = isTwoStop
+          ? `<span class="badge badge-muted">Stop ${stopNum}</span>`
+          : `<span class="badge badge-emerald">Single Stop</span>`;
+
+        return `
+          <article class="stop-card store-${store} ${collapsed ? 'collapsed' : ''}">
+            <button
+              type="button"
+              class="stop-header"
+              data-action="toggle-stop"
+              data-store="${store}"
+              aria-expanded="${!collapsed}"
+            >
+              <div class="stop-header-left">
+                <span class="stop-num">${stopNum}</span>
+                <div class="stop-title-wrap">
+                  <div class="stop-title">
+                    <span>${STORE_LABELS[store]}</span>
+                    ${pillTag}
+                  </div>
+                  <div class="stop-subtitle">
+                    ${total === 0 ? 'Nothing needed' : `${remainingCount} left · ${inCartCount} loaded`}
+                  </div>
+                </div>
+              </div>
+              <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform:${collapsed ? 'rotate(-90deg)' : 'rotate(0deg)'};"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="stop-body">
+              ${remainingHtml}
+              ${cartHtml}
+            </div>
+          </article>
+        `;
+      }
+
+      function renderGroceryView() {
+        const container = document.getElementById('grocery-content');
+        const routing = computeRouting();
+
+        document.getElementById('badge-grocery').textContent = String(routing.totalRemaining);
+        document.getElementById('badge-master').textContent = String(items.length);
+
+        const sub = document.getElementById('header-sub');
+        if (routing.totalActive === 0) {
+          sub.textContent = 'Single or two-stop routing';
+        } else {
+          sub.textContent = `${routing.isTwoStop ? '2 stops' : '1 stop'} · ${routing.totalInCart} of ${routing.totalActive} loaded`;
+        }
+
+        const newTripBtn = document.getElementById('btn-open-trip-modal');
+        newTripBtn.disabled = routing.totalActive === 0;
+
+        if (routing.totalActive === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="20" r="1.5"></circle>
+                  <circle cx="17" cy="20" r="1.5"></circle>
+                  <path d="M2 3h3.2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 7H6"></path>
+                </svg>
+              </div>
+              <h2 class="empty-title">Your active list is empty</h2>
+              <p class="empty-desc">
+                Select items from your ${items.length}-item Master List. Trips default to a single stop unless you need exclusive items from both Wegmans and Acme.
+              </p>
+              <button type="button" class="btn btn-primary" id="btn-empty-browse">Browse Master List</button>
+            </div>
+          `;
+          return;
+        }
+
+        const pct = routing.totalActive > 0
+          ? Math.round((routing.totalInCart / routing.totalActive) * 100)
+          : 0;
+
+        const stop1Data = routing.stops[routing.stop1];
+        const stop2Data = routing.stops[routing.stop2];
+
+        // Pinned "Also available at Lowe's" strip rendered at top of Grocery List
+        let lowesHtml = '';
+        if (routing.lowesBonus.all.length > 0) {
+          const lRem = routing.lowesBonus.remaining.length;
+          const lCart = routing.lowesBonus.inCart.length;
+          const lAll = routing.lowesBonus.all.length;
+          const lOpen = Boolean(uiState.lowesExpanded);
+          const lCombined = [...routing.lowesBonus.remaining, ...routing.lowesBonus.inCart];
+
+          lowesHtml = `
+            <div class="lowes-strip ${lOpen ? 'open' : ''}">
+              <button type="button" class="lowes-toggle" data-action="toggle-lowes" aria-expanded="${lOpen}">
+                <div class="lowes-toggle-left">
+                  <span class="store-dot dot-lowes"></span>
+                  <div>
+                    <div class="lowes-title">Also available at Lowe's</div>
+                    <div class="lowes-sub">${lRem === 0 ? `All ${lAll} grabbed` : `${lRem} left · ${lCart} loaded`} · Excluded from split rules</div>
+                  </div>
+                </div>
+                <svg class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="lowes-body">
+                <div class="item-list">
+                  ${lCombined.map((item) => renderGroceryRow(item, 'lowes', null, true, false)).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const hasGroceryItems = (stop1Data.remaining.length + stop1Data.inCart.length + (routing.isTwoStop ? stop2Data.remaining.length + stop2Data.inCart.length : 0)) > 0;
+
+        let routeCardHtml = '';
+        if (routing.isTwoStop) {
+          const metaParts = [];
+          if (routing.isManualSplit) {
+            metaParts.push('Manual 2-stop split');
+          } else {
+            metaParts.push('Auto split: exclusive items at both stores');
+          }
+          metaParts.push(`Totals: ${routing.totalStoreCountWegmans} W · ${routing.totalStoreCountAcme} A`);
+          const canReset = routing.isManualSplit || routing.isManualOrder;
+
+          routeCardHtml = `
+            <div class="route-card">
+              <div class="route-top">
+                <div class="route-stops">
+                  <div class="stop-chip">
+                    <span class="stop-chip-label">Stop 1</span>
+                    <span class="stop-chip-name"><span class="store-dot dot-${routing.stop1}"></span>${STORE_LABELS[routing.stop1]}</span>
+                    <span class="stop-chip-count">${stop1Data.remaining.length} left · ${stop1Data.inCart.length} done</span>
+                  </div>
+                  <button type="button" class="swap-btn" data-action="swap-stops" title="Swap Stop 1 and Stop 2" aria-label="Swap Stop 1 and Stop 2">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M7 16l-4-4 4-4"></path>
+                      <path d="M3 12h18"></path>
+                      <path d="M17 8l4 4-4 4"></path>
+                    </svg>
+                  </button>
+                  <div class="stop-chip">
+                    <span class="stop-chip-label">Stop 2</span>
+                    <span class="stop-chip-name"><span class="store-dot dot-${routing.stop2}"></span>${STORE_LABELS[routing.stop2]}</span>
+                    <span class="stop-chip-count">${stop2Data.remaining.length} left · ${stop2Data.inCart.length} done</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Trip progress">
+                <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+
+              <div class="route-meta">
+                <span>${metaParts.join(' · ')}</span>
+                <div class="route-controls">
+                  ${canReset ? `<button type="button" class="link-btn" data-action="reset-auto">Reset to Auto</button>` : `<span>${pct}% loaded</span>`}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          let singleReason = 'Default primary store (no exclusive items)';
+          if (routing.hasWegmansOnly) singleReason = 'Wegmans-only item on list';
+          else if (routing.hasAcmeOnly) singleReason = 'Acme-only item on list';
+          else if (routing.isManualOrder) singleReason = `Switched to ${STORE_LABELS[routing.stop1]}`;
+
+          const canSwitchStore = !routing.hasWegmansOnly && !routing.hasAcmeOnly && hasGroceryItems;
+          routeCardHtml = `
+            <div class="route-card">
+              <div class="route-top">
+                <div class="route-stops">
+                  <div class="stop-chip">
+                    <span class="stop-chip-label">Single-Stop Trip</span>
+                    <span class="stop-chip-name"><span class="store-dot dot-${routing.stop1}"></span>${STORE_LABELS[routing.stop1]}</span>
+                    <span class="stop-chip-count">${stop1Data.remaining.length} left · ${stop1Data.inCart.length} done</span>
+                  </div>
+                </div>
+                <div class="route-controls">
+                  ${canSwitchStore ? `<button type="button" class="btn btn-secondary btn-sm" data-action="swap-stops" aria-label="Switch single stop to ${STORE_LABELS[routing.stop2]}">Use ${STORE_LABELS[routing.stop2]}</button>` : ''}
+                  ${hasGroceryItems ? `<button type="button" class="btn btn-secondary btn-sm" data-action="toggle-split" aria-pressed="${uiState.manualSplit}">Split Trip</button>` : ''}
+                </div>
+              </div>
+
+              <div class="progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Trip progress">
+                <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+
+              <div class="route-meta">
+                <span>${singleReason}</span>
+                ${routing.isManualOrder ? `<button type="button" class="link-btn" data-action="reset-auto">Reset to Auto</button>` : `<span>${pct}% loaded</span>`}
+              </div>
+            </div>
+          `;
+        }
+
+        const stopsHtml = hasGroceryItems
+          ? (routing.isTwoStop
+            ? renderStopCard(1, routing.stop1, stop1Data, routing.assignments, true) +
+              renderStopCard(2, routing.stop2, stop2Data, routing.assignments, true)
+            : renderStopCard(1, routing.stop1, stop1Data, routing.assignments, false))
+          : `<div class="stop-card"><div class="stop-empty">Only Lowe's-exclusive items are active on this list.</div></div>`;
+
+        container.innerHTML = `<div style="display:flex; flex-direction:column; gap:14px;">${lowesHtml}${routeCardHtml}${stopsHtml}</div>`;
+      }
+
+      function renderMasterView() {
+        const container = document.getElementById('master-list-container');
+        const query = uiState.search.trim().toLowerCase();
+
+        const filtered = items
+          .filter((item) => {
+            if (query && !item.name.toLowerCase().includes(query) && !item.id.toLowerCase().includes(query)) {
+              return false;
+            }
+            if (uiState.filterStore !== 'all' && !hasStore(item, uiState.filterStore)) {
+              return false;
+            }
+            if (uiState.filterStorage !== 'all' && item.storage !== uiState.filterStorage) {
+              return false;
+            }
+            return true;
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        const flaggedCount = items.filter((i) => i.onList).length;
+        const statsEl = document.getElementById('master-stats-text');
+        const flaggedEl = document.getElementById('master-flagged-text');
+
+        statsEl.textContent = filtered.length === items.length
+          ? `${items.length} items`
+          : `Showing ${filtered.length} of ${items.length}`;
+        flaggedEl.textContent = flaggedCount > 0 ? `${flaggedCount} on active list` : '';
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div style="padding:28px 16px; text-align:center; color:var(--text-muted); font-size:13.5px;">
+              No catalog items match your current search and filters.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map((item) => {
+          const storeBadges = item.stores.map((s) => `<span class="badge badge-${s}">${STORE_LABELS[s]}</span>`).join('');
+          const storageBadge = `<span class="badge badge-${item.storage}">${storageIcon(item.storage)} ${STORAGE_LABELS[item.storage]}</span>`;
+          const qtyBadge = item.defaultQty > 1 ? `<span class="badge badge-muted">Default ×${item.defaultQty}</span>` : '';
+
+          let statusBadge = '';
+          if (item.onList && item.inCart) {
+            statusBadge = `<span class="badge badge-cold">In Cart</span>`;
+          } else if (item.onList) {
+            statusBadge = `<span class="badge badge-emerald">On Active List</span>`;
+          }
+
+          const actionHtml = item.onList
+            ? `
+              <button
+                type="button"
+                class="add-btn"
+                disabled
+                aria-disabled="true"
+                title="Already on active list"
+              >${item.inCart ? 'In Cart' : 'Added'}</button>
+              <button
+                type="button"
+                class="unflag-btn"
+                data-action="master-remove"
+                data-id="${escapeHtml(item.id)}"
+                title="Remove from active list"
+                aria-label="Remove ${escapeHtml(item.name)} from active list"
+              >Remove</button>
+            `
+            : `
+              <button
+                type="button"
+                class="add-btn"
+                data-action="master-add"
+                data-id="${escapeHtml(item.id)}"
+                aria-label="Add ${escapeHtml(item.name)} to active list"
+              >+ Add</button>
+            `;
+
+          return `
+            <div class="master-row ${item.onList ? (item.inCart ? 'flagged-cart' : 'flagged') : ''}">
+              <div class="item-main">
+                <div class="item-name-line">
+                  <span class="item-name">${escapeHtml(item.name)}</span>
+                  ${statusBadge}
+                </div>
+                <div class="item-badges">
+                  ${storageBadge}
+                  ${storeBadges}
+                  ${qtyBadge}
+                </div>
+              </div>
+
+              <div class="master-row-actions">
+                ${actionHtml}
+                <button
+                  type="button"
+                  class="btn edit-item-btn"
+                  data-action="master-edit"
+                  data-id="${escapeHtml(item.id)}"
+                  title="Edit catalog item"
+                  aria-label="Edit ${escapeHtml(item.name)}"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function setActiveTab(tab) {
+        uiState.activeTab = tab;
+        saveUI();
+
+        const isGrocery = tab === 'grocery';
+        document.getElementById('view-grocery').classList.toggle('active', isGrocery);
+        document.getElementById('view-master').classList.toggle('active', !isGrocery);
+
+        const tabGrocery = document.getElementById('tab-grocery');
+        const tabMaster = document.getElementById('tab-master');
+        tabGrocery.classList.toggle('active', isGrocery);
+        tabMaster.classList.toggle('active', !isGrocery);
+        tabGrocery.setAttribute('aria-current', isGrocery ? 'page' : 'false');
+        tabMaster.setAttribute('aria-current', !isGrocery ? 'page' : 'false');
+
+        document.getElementById('header-actions-grocery').style.display = isGrocery ? 'flex' : 'none';
+        document.getElementById('header-actions-master').style.display = isGrocery ? 'none' : 'flex';
+
+        renderAll();
+      }
+
+      function renderAll() {
+        renderGroceryView();
+        renderMasterView();
+      }
+
+      // Trip Modal
+      function openTripModal() {
+        const active = items.filter((i) => i.onList);
+        const loaded = active.filter((i) => i.inCart);
+        const unfulfilled = active.filter((i) => !i.inCart);
+
+        document.getElementById('trip-modal-summary').textContent =
+          `${active.length} active item${active.length === 1 ? '' : 's'} (${loaded.length} in cart, ${unfulfilled.length} remaining). Your master catalog is preserved.`;
+
+        document.getElementById('desc-clear-all').textContent =
+          `Resets onList and inCart for all ${active.length} active item${active.length === 1 ? '' : 's'}.`;
+
+        const keepBtn = document.getElementById('btn-trip-keep-unfulfilled');
+        keepBtn.disabled = loaded.length === 0;
+        document.getElementById('desc-keep-unfulfilled').textContent =
+          `Clears ${loaded.length} loaded item${loaded.length === 1 ? '' : 's'} and keeps ${unfulfilled.length} unfulfilled item${unfulfilled.length === 1 ? '' : 's'}.`;
+
+        const uncheckBtn = document.getElementById('btn-trip-uncheck-only');
+        uncheckBtn.disabled = loaded.length === 0;
+        document.getElementById('desc-uncheck-only').textContent =
+          `Unchecks ${loaded.length} loaded item${loaded.length === 1 ? '' : 's'} while keeping all ${active.length} on the list.`;
+
+        openModal('modal-trip');
+      }
+
+      // Add/Edit Item Modal
+      function openItemModal(editId = null) {
+        const err = document.getElementById('item-form-error');
+        err.classList.remove('show');
+        err.textContent = '';
+
+        const editField = document.getElementById('item-edit-id');
+        const nameInput = document.getElementById('item-name-input');
+        const qtyInput = document.getElementById('item-qty-input');
+        const addActiveWrap = document.getElementById('item-add-active-wrap');
+        const addActiveChk = document.getElementById('item-add-active');
+        const deleteBtn = document.getElementById('btn-delete-item');
+        const titleEl = document.getElementById('modal-item-title');
+        const saveBtn = document.getElementById('btn-save-item');
+
+        const storeButtons = document.querySelectorAll('#item-stores-group .choice-pill');
+        const storageButtons = document.querySelectorAll('#item-storage-group .choice-pill');
+
+        if (editId) {
+          const item = items.find((i) => i.id === editId);
+          if (!item) return;
+          editField.value = item.id;
+          titleEl.textContent = 'Edit Catalog Item';
+          saveBtn.textContent = 'Save Changes';
+          nameInput.value = item.name;
+          qtyInput.value = String(item.defaultQty);
+          addActiveWrap.style.display = 'none';
+          deleteBtn.style.display = 'inline-flex';
+
+          storeButtons.forEach((btn) => {
+            const selected = hasStore(item, btn.dataset.store);
+            btn.classList.toggle('selected', selected);
+            btn.setAttribute('aria-pressed', String(selected));
+          });
+          storageButtons.forEach((btn) => {
+            const selected = btn.dataset.storage === item.storage;
+            btn.classList.toggle('selected', selected);
+            btn.setAttribute('aria-pressed', String(selected));
+          });
+        } else {
+          editField.value = '';
+          titleEl.textContent = 'Add Master Item';
+          saveBtn.textContent = 'Add Item';
+          nameInput.value = '';
+          qtyInput.value = '1';
+          addActiveChk.checked = false;
+          addActiveWrap.style.display = 'flex';
+          deleteBtn.style.display = 'none';
+
+          storeButtons.forEach((btn) => {
+            const selected = btn.dataset.store === 'wegmans' || btn.dataset.store === 'acme';
+            btn.classList.toggle('selected', selected);
+            btn.setAttribute('aria-pressed', String(selected));
+          });
+          storageButtons.forEach((btn) => {
+            const selected = btn.dataset.storage === 'dry';
+            btn.classList.toggle('selected', selected);
+            btn.setAttribute('aria-pressed', String(selected));
+          });
+        }
+
+        openModal('modal-item');
+        setTimeout(() => nameInput.focus(), 80);
+      }
+
+      function handleSaveItem(event) {
+        event.preventDefault();
+        const err = document.getElementById('item-form-error');
+        err.classList.remove('show');
+
+        const editId = document.getElementById('item-edit-id').value;
+        const name = document.getElementById('item-name-input').value.trim();
+        const qtyVal = Number(document.getElementById('item-qty-input').value);
+        const defaultQty = Number.isFinite(qtyVal) && qtyVal >= 1 ? Math.round(qtyVal) : 1;
+        const stores = [...document.querySelectorAll('#item-stores-group .choice-pill.selected')].map((b) => b.dataset.store);
+        const storageBtn = document.querySelector('#item-storage-group .choice-pill.selected');
+        const storage = storageBtn ? storageBtn.dataset.storage : 'dry';
+
+        if (!name) {
+          err.textContent = 'Please enter an item name.';
+          err.classList.add('show');
+          return;
+        }
+        if (stores.length === 0) {
+          err.textContent = 'Select at least one store.';
+          err.classList.add('show');
+          return;
+        }
+
+        if (editId) {
+          const item = items.find((i) => i.id === editId);
+          if (!item) return;
+          item.name = name;
+          item.stores = stores;
+          item.storage = storage;
+          item.defaultQty = defaultQty;
+          if (item.storeOverride && !stores.includes(item.storeOverride)) {
+            delete item.storeOverride;
+          }
+          saveItems();
+          renderAll();
+          closeModal('modal-item');
+          showToast(`Updated "${item.name}"`);
+        } else {
+          const idSet = new Set(items.map((i) => i.id));
+          const id = uniqueId(name, idSet);
+          const addActive = document.getElementById('item-add-active').checked;
+          const newItem = {
+            id,
+            name,
+            stores,
+            storage,
+            defaultQty,
+            onList: addActive,
+            inCart: false
+          };
+          items.push(newItem);
+          saveItems();
+          renderAll();
+          closeModal('modal-item');
+          showToast(addActive ? `Added "${name}" to catalog & list` : `Added "${name}" to catalog`);
+        }
+      }
+
+      // Import / Export
+      function exportJsonFile() {
+        const json = JSON.stringify(serializeItemsForExport(items), null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'master-items.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported master-items.json');
+      }
+
+      async function copyJsonClipboard() {
+        const json = JSON.stringify(serializeItemsForExport(items), null, 2);
+        try {
+          await navigator.clipboard.writeText(json);
+          showToast('Copied JSON to clipboard');
+        } catch (err) {
+          const ta = document.getElementById('import-json-text');
+          ta.value = json;
+          ta.focus();
+          ta.select();
+          showToast('JSON placed in box below — copy manually');
+        }
+      }
+
+      function runImport() {
+        const err = document.getElementById('import-error');
+        err.classList.remove('show');
+        err.textContent = '';
+
+        const rawText = document.getElementById('import-json-text').value.trim();
+        if (!rawText) {
+          err.textContent = 'Choose a .json file or paste JSON content first.';
+          err.classList.add('show');
+          return;
+        }
+
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (e) {
+          err.textContent = 'Invalid JSON syntax. Please check the file or pasted text.';
+          err.classList.add('show');
+          return;
+        }
+
+        const arr = Array.isArray(parsed)
+          ? parsed
+          : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+
+        if (!arr) {
+          err.textContent = 'Expected a JSON array of items (master-items.json format).';
+          err.classList.add('show');
+          return;
+        }
+
+        if (importMode === 'replace') {
+          const seen = new Set();
+          const normalized = arr.map((entry) => normalizeItem(entry, seen)).filter(Boolean);
+          if (normalized.length === 0) {
+            err.textContent = 'No valid items found (each item needs a name and at least one valid store).';
+            err.classList.add('show');
+            return;
+          }
+          const skipped = arr.length - normalized.length;
+          items = normalized;
+          uiState.tripQty = {};
+          saveItems();
+          saveUI();
+          renderAll();
+          closeModal('modal-data');
+          showToast(`Imported ${normalized.length} items${skipped > 0 ? ` (${skipped} skipped)` : ''}`);
+        } else {
+          // Merge by ID: updates existing matching IDs, appends new ones
+          const byId = new Map(items.map((i) => [i.id, i]));
+          let added = 0;
+          let updated = 0;
+          let skipped = 0;
+
+          arr.forEach((raw) => {
+            const norm = normalizeItem(raw, null);
+            if (!norm) {
+              skipped += 1;
+              return;
+            }
+            if (byId.has(norm.id)) {
+              const target = byId.get(norm.id);
+              target.name = norm.name;
+              target.stores = norm.stores;
+              target.storage = norm.storage;
+              target.defaultQty = norm.defaultQty;
+              target.onList = norm.onList;
+              target.inCart = norm.inCart;
+              if (norm.storeOverride) {
+                target.storeOverride = norm.storeOverride;
+              } else {
+                delete target.storeOverride;
+              }
+              updated += 1;
+            } else {
+              items.push(norm);
+              byId.set(norm.id, norm);
+              added += 1;
+            }
+          });
+
+          if (added === 0 && updated === 0) {
+            err.textContent = 'No valid items found to merge.';
+            err.classList.add('show');
+            return;
+          }
+
+          saveItems();
+          renderAll();
+          closeModal('modal-data');
+          showToast(`Merged: ${added} added, ${updated} updated${skipped > 0 ? `, ${skipped} skipped` : ''}`);
+        }
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        // Tabs
+        document.getElementById('tab-grocery').addEventListener('click', () => setActiveTab('grocery'));
+        document.getElementById('tab-master').addEventListener('click', () => setActiveTab('master'));
+
+        // Header buttons
+        document.getElementById('btn-open-trip-modal').addEventListener('click', openTripModal);
+        document.getElementById('btn-open-add-item').addEventListener('click', () => openItemModal(null));
+        document.getElementById('btn-open-data-modal').addEventListener('click', () => {
+          document.getElementById('import-error').classList.remove('show');
+          openModal('modal-data');
+        });
+
+        // Toast Undo
+        document.getElementById('toast-undo').addEventListener('click', () => {
+          if (currentUndoFn) {
+            const fn = currentUndoFn;
+            currentUndoFn = null;
+            document.getElementById('toast').classList.remove('show');
+            fn();
+          }
+        });
+
+        // Close modal triggers
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+          });
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+          }
+        });
+
+        // Grocery view delegated clicks
+        document.getElementById('grocery-content').addEventListener('click', (e) => {
+          const browseBtn = e.target.closest('#btn-empty-browse');
+          if (browseBtn) {
+            setActiveTab('master');
+            return;
+          }
+
+          const el = e.target.closest('[data-action]');
+          if (!el) return;
+          const { action, id, store, current, target } = el.dataset;
+
+          if (action === 'toggle-cart') toggleInCart(id);
+          else if (action === 'remove-list') removeFromActiveList(id);
+          else if (action === 'qty-inc') adjustQty(id, 1);
+          else if (action === 'qty-dec') adjustQty(id, -1);
+          else if (action === 'override') cycleStoreOverride(id, current, target);
+          else if (action === 'swap-stops') swapStops();
+          else if (action === 'toggle-split') toggleSplitTrip();
+          else if (action === 'reset-auto') resetAutoRouting();
+          else if (action === 'toggle-lowes') {
+            uiState.lowesExpanded = !uiState.lowesExpanded;
+            saveUI();
+            renderGroceryView();
+          } else if (action === 'toggle-cart-group') {
+            uiState.cartOpen[store] = !uiState.cartOpen[store];
+            saveUI();
+            renderGroceryView();
+          } else if (action === 'toggle-stop') {
+            uiState.stopCollapsed[store] = !uiState.stopCollapsed[store];
+            saveUI();
+            renderGroceryView();
+          }
+        });
+
+        // Master view delegated clicks
+        document.getElementById('master-list-container').addEventListener('click', (e) => {
+          const el = e.target.closest('[data-action]');
+          if (!el) return;
+          const { action, id } = el.dataset;
+
+          if (action === 'master-add') addToActiveList(id);
+          else if (action === 'master-remove') removeFromActiveList(id);
+          else if (action === 'master-edit') openItemModal(id);
+        });
+
+        // Search input
+        const searchInput = document.getElementById('master-search');
+        const searchClear = document.getElementById('master-search-clear');
+        searchInput.addEventListener('input', () => {
+          uiState.search = searchInput.value;
+          searchClear.classList.toggle('show', searchInput.value.length > 0);
+          renderMasterView();
+        });
+        searchClear.addEventListener('click', () => {
+          searchInput.value = '';
+          uiState.search = '';
+          searchClear.classList.remove('show');
+          renderMasterView();
+          searchInput.focus();
+        });
+
+        // Filter pills
+        document.getElementById('filter-store').addEventListener('click', (e) => {
+          const pill = e.target.closest('.pill');
+          if (!pill) return;
+          uiState.filterStore = pill.dataset.value;
+          document.querySelectorAll('#filter-store .pill').forEach((p) => p.classList.toggle('active', p === pill));
+          renderMasterView();
+        });
+        document.getElementById('filter-storage').addEventListener('click', (e) => {
+          const pill = e.target.closest('.pill');
+          if (!pill) return;
+          uiState.filterStorage = pill.dataset.value;
+          document.querySelectorAll('#filter-storage .pill').forEach((p) => p.classList.toggle('active', p === pill));
+          renderMasterView();
+        });
+
+        // Trip modal actions
+        document.getElementById('btn-trip-clear-all').addEventListener('click', () => {
+          const resetOverrides = document.getElementById('chk-reset-overrides').checked;
+          items.forEach((item) => {
+            item.onList = false;
+            item.inCart = false;
+            if (resetOverrides) delete item.storeOverride;
+          });
+          if (resetOverrides) {
+            uiState.manualStop1 = null;
+            uiState.manualSplit = false;
+          }
+          uiState.tripQty = {};
+          saveItems();
+          saveUI();
+          closeModal('modal-trip');
+          renderAll();
+          showToast('Started a fresh trip — catalog preserved');
+        });
+
+        document.getElementById('btn-trip-keep-unfulfilled').addEventListener('click', () => {
+          const resetOverrides = document.getElementById('chk-reset-overrides').checked;
+          let clearedCount = 0;
+          let keptCount = 0;
+          items.forEach((item) => {
+            if (item.onList && item.inCart) {
+              item.onList = false;
+              item.inCart = false;
+              delete uiState.tripQty[item.id];
+              if (resetOverrides) delete item.storeOverride;
+              clearedCount += 1;
+            } else if (item.onList) {
+              keptCount += 1;
+            }
+          });
+          if (resetOverrides && keptCount === 0) {
+            uiState.manualStop1 = null;
+            uiState.manualSplit = false;
+          }
+          saveItems();
+          saveUI();
+          closeModal('modal-trip');
+          renderAll();
+          showToast(`Cleared ${clearedCount} loaded · Kept ${keptCount} unfulfilled`);
+        });
+
+        document.getElementById('btn-trip-uncheck-only').addEventListener('click', () => {
+          const resetOverrides = document.getElementById('chk-reset-overrides').checked;
+          items.forEach((item) => {
+            if (item.inCart) item.inCart = false;
+            if (resetOverrides) delete item.storeOverride;
+          });
+          if (resetOverrides) {
+            uiState.manualStop1 = null;
+            uiState.manualSplit = false;
+          }
+          saveItems();
+          saveUI();
+          closeModal('modal-trip');
+          renderAll();
+          showToast('Unchecked all cart items');
+        });
+
+        // Add/Edit item form
+        document.getElementById('item-stores-group').addEventListener('click', (e) => {
+          const btn = e.target.closest('.choice-pill');
+          if (!btn) return;
+          const next = !btn.classList.contains('selected');
+          btn.classList.toggle('selected', next);
+          btn.setAttribute('aria-pressed', String(next));
+        });
+        document.getElementById('item-storage-group').addEventListener('click', (e) => {
+          const btn = e.target.closest('.choice-pill');
+          if (!btn) return;
+          document.querySelectorAll('#item-storage-group .choice-pill').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('selected', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+        });
+        document.getElementById('form-item').addEventListener('submit', handleSaveItem);
+        document.getElementById('btn-delete-item').addEventListener('click', () => {
+          const editId = document.getElementById('item-edit-id').value;
+          const item = items.find((i) => i.id === editId);
+          if (!item) return;
+          if (!window.confirm(`Delete "${item.name}" from the master catalog?`)) return;
+          items = items.filter((i) => i.id !== editId);
+          delete uiState.tripQty[editId];
+          saveItems();
+          saveUI();
+          closeModal('modal-item');
+          renderAll();
+          showToast(`Deleted "${item.name}"`);
+        });
+
+        // Import / Export modal
+        document.getElementById('btn-export-json').addEventListener('click', exportJsonFile);
+        document.getElementById('btn-copy-json').addEventListener('click', copyJsonClipboard);
+        document.getElementById('btn-choose-file').addEventListener('click', () => {
+          document.getElementById('import-file-input').click();
+        });
+        document.getElementById('import-file-input').addEventListener('change', (e) => {
+          const input = e.target;
+          const file = input.files && input.files[0];
+          if (!file) return;
+          document.getElementById('import-file-name').textContent = file.name;
+          const reader = new FileReader();
+          reader.onload = () => {
+            document.getElementById('import-json-text').value = String(reader.result || '');
+            input.value = '';
+          };
+          reader.readAsText(file);
+        });
+        document.getElementById('import-mode-group').addEventListener('click', (e) => {
+          const btn = e.target.closest('.choice-pill');
+          if (!btn) return;
+          importMode = btn.dataset.mode;
+          document.querySelectorAll('#import-mode-group .choice-pill').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('selected', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+        });
+        document.getElementById('btn-run-import').addEventListener('click', runImport);
+        document.getElementById('btn-reset-seed').addEventListener('click', () => {
+          if (!window.confirm('Restore the default 84-item seed catalog? This will replace your current items and active list.')) {
+            return;
+          }
+          items = SEED_CATALOG.map((it) => ({ ...it, stores: [...it.stores] }));
+          uiState.manualStop1 = null;
+          uiState.manualSplit = false;
+          uiState.tripQty = {};
+          saveItems();
+          saveUI();
+          closeModal('modal-data');
+          renderAll();
+          showToast('Restored 84-item seed catalog');
+        });
+      }
+
+      // PWA Service Worker registration (gracefully skipped on file://)
+      function registerServiceWorker() {
+        const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || isLocalhost)) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      }
+
+      // Init
+      loadState();
+      bindEvents();
+      setActiveTab(uiState.activeTab);
+      registerServiceWorker();
+    })();
+  </script>
+</body>
+</html>
